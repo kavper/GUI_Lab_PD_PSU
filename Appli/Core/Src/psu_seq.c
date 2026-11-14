@@ -230,6 +230,37 @@ void psu_seq_tick(PsuSequencer *seq,uint32_t now_ms)
   }
 }
 
+void psu_seq_step_progress(const PsuSequencer *seq, uint32_t now_ms, uint32_t *ramp_permille, uint32_t *hold_ms)
+{
+  const PsuSeqStep *step;
+  uint32_t ramp = 0U, hold = 0U;
+  if (seq != 0 && (seq->run == PSU_SEQ_RUN || seq->run == PSU_SEQ_PAUSE) && seq->step_index < seq->count)
+  {
+    step = &seq->steps[seq->step_index];
+    /* pause() parks the pause instant here; resume() shifts the clocks by the held time. */
+    if (seq->run == PSU_SEQ_PAUSE)
+      now_ms = seq->pause_accum_ms;
+    if (seq->hold_started)
+    {
+      ramp = 1000U;
+      hold = now_ms - seq->step_started_ms;
+      if (hold > step->time_ms)
+        hold = step->time_ms;
+    }
+    else if (seq->command_valid && seq->ramp_clock_started)
+    {
+      const uint32_t span = seq->ramp_start_mv > step->voltage_mv ? seq->ramp_start_mv - step->voltage_mv
+                                                                  : step->voltage_mv - seq->ramp_start_mv;
+      const uint64_t moved = (uint64_t)step->slew_mv_per_s * (uint32_t)(now_ms - seq->ramp_since_ms) / 1000U;
+      ramp = (span == 0U || moved >= span) ? 1000U : (uint32_t)(moved * 1000U / span);
+    }
+  }
+  if (ramp_permille)
+    *ramp_permille = ramp;
+  if (hold_ms)
+    *hold_ms = hold;
+}
+
 int psu_seq_edit_locked(const PsuSequencer *seq)
 {
   if (seq == 0)

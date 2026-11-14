@@ -190,18 +190,25 @@ void ScreenSequencerView::refreshProfile(uint32_t& totalMs, uint32_t& elapsedMs)
     elapsedMs = 0;
     const bool active = seq->run == PSU_SEQ_RUN || seq->run == PSU_SEQ_PAUSE;
     if (active && seq->step_index < seq->count) {
-        uint32_t inStep = psu_app_now() - seq->step_started_ms;
-        const PsuSeqStep& s = seq->steps[seq->step_index];
-        if (inStep > ramp[seq->step_index] + s.time_ms) inStep = ramp[seq->step_index] + s.time_ms;
-        elapsedMs = start[seq->step_index] + inStep;
-    } else if (seq->run == PSU_SEQ_DONE) elapsedMs = totalMs;
+        // The ramp comes first and the dwell clock only starts once the target
+        // is reached, so the position is ramp share + dwell (not "time since
+        // step_started_ms", which skipped every ramp until the sequence ended).
+        uint32_t rampDone, held;
+        psu_seq_step_progress(seq, psu_app_now(), &rampDone, &held);
+        elapsedMs = start[seq->step_index] + (uint32_t)((uint64_t)ramp[seq->step_index] * rampDone / 1000) + held;
+    } else if (active || seq->run == PSU_SEQ_DONE) elapsedMs = totalMs; // between the last step and the next cycle
 
     // Sample both series; values in 10 mV / mA units to stay in int16.
     static int16_t v[POINTS], a[POINTS];
     for (int p = 0; p < POINTS; ++p) {
         const uint32_t at = totalMs ? (uint32_t)((uint64_t)totalMs * p / (POINTS - 1)) : 0;
+        // Enabled step that contains this instant; the last enabled one closes the plot.
         unsigned i = 0;
-        while (i + 1 < seq->count && (!seq->steps[i].enabled || at >= start[i] + ramp[i] + seq->steps[i].time_ms)) ++i;
+        for (unsigned k = 0; k < seq->count; ++k) {
+            if (!seq->steps[k].enabled) continue;
+            i = k;
+            if (at < start[k] + ramp[k] + seq->steps[k].time_ms) break;
+        }
         const PsuSeqStep& s = seq->steps[i];
         uint32_t level = s.voltage_mv;
         if (at < start[i] + ramp[i] && ramp[i]) {
@@ -341,8 +348,11 @@ void ScreenSequencerView::refresh()
     progress.set(totalMs ? (int)((uint64_t)elapsedMs * 1000 / totalMs) : 0, seq->run == PSU_SEQ_PAUSE ? ui::CAUTION : ui::POSITIVE);
     if (running >= 0) {
         const unsigned loops = seq->mode == PSU_SEQ_INFINITE ? 0 : seq->mode == PSU_SEQ_ONCE ? 1 : seq->loops_requested;
-        if (loops) snprintf(b, sizeof(b), "Step %u of %u\nCycle %u of %u", running + 1, count, seq->loop_index + 1, loops);
-        else snprintf(b, sizeof(b), "Step %u of %u\nCycle %u \xC2\xB7 continuous", running + 1, count, seq->loop_index + 1);
+        // loop_index already counts from 1.
+        const unsigned cycle = seq->loop_index ? seq->loop_index : 1;
+        const unsigned step = (unsigned)running < count ? running + 1 : count;
+        if (loops) snprintf(b, sizeof(b), "Step %u of %u\nCycle %u of %u", step, count, cycle, loops);
+        else snprintf(b, sizeof(b), "Step %u of %u\nCycle %u \xC2\xB7 continuous", step, count, cycle);
     } else snprintf(b, sizeof(b), "%s\nRUN switches the output on", seq->run == PSU_SEQ_DONE ? "Finished" : seq->run == PSU_SEQ_ABORTED ? "Stopped early" : "Ready");
     runInfo.set(b);
 

@@ -62,32 +62,52 @@ void STM32TouchController::init()
 
 bool STM32TouchController::sampleTouch(int32_t& x, int32_t& y)
 {
+    // The controller reports about every 10 ms while a finger is down. A GUI
+    // tick that arrives before the next report (or reads a status that is not
+    // ready, or fails on I2C) is not a release: reporting it as one turned a
+    // single tap into press-release-press, i.e. repeated clicks. The contact
+    // is therefore held for a few ticks unless the controller itself reports
+    // zero touches.
+    static int32_t heldX = 0, heldY = 0;
+    static uint8_t held = 0; // ticks the last contact may still be reported
+    const uint8_t HOLD_TICKS = 3;
+    bool released = false;   // the controller itself reported zero touches
     uint8_t touches = 0;
-    uint8_t buf[6];
+    uint8_t buf[6] = { 0 };
     const uint16_t STATUS_REG = 0x814E;
     const uint16_t TOUCH_POS_REG = 0x8150;
+    const uint8_t BUFFER_READY = 0x80;
     uint8_t ZERO = 0;
 
     NVIC_DisableIRQ(TP_IRQ_EXTI_IRQn);
     if (doSampleTouch)
     {
-        HAL_I2C_Mem_Read(&hi2c1, 0xBA, STATUS_REG, 2, buf, 1, HAL_MAX_DELAY);
-        touches = (0x0F & buf[0]);
+        const bool read = HAL_I2C_Mem_Read(&hi2c1, 0xBA, STATUS_REG, 2, buf, 1, HAL_MAX_DELAY) == HAL_OK;
+        if (read) touches = (0x0F & buf[0]);
+        released = read && touches == 0 && (buf[0] & BUFFER_READY);
 
         HAL_I2C_Mem_Write(&hi2c1, 0xBA, STATUS_REG, 2, &ZERO, 1, HAL_MAX_DELAY);
 
         doSampleTouch = false;
 
-        if (touches > 0)
+        bool fresh = false;
+        if (touches > 0 && HAL_I2C_Mem_Read(&hi2c1, 0xBA, TOUCH_POS_REG, 2, buf, 4, HAL_MAX_DELAY) == HAL_OK)
         {
-            HAL_I2C_Mem_Read(&hi2c1, 0xBA, TOUCH_POS_REG, 2, buf, 4, HAL_MAX_DELAY);
-            x = buf[0] + (buf[1] << 8);
-            y = buf[2] + (buf[3] << 8);
+            heldX = buf[0] + (buf[1] << 8);
+            heldY = buf[2] + (buf[3] << 8);
+            held = HOLD_TICKS + 1;
+            fresh = true;
         }
+        touches = fresh ? 1 : 0;
     }
     NVIC_EnableIRQ(TP_IRQ_EXTI_IRQn);
 
-    return (touches > 0);
+    if (released) held = 0;
+    if (!held) return false;
+    if (!touches && --held == 0) return false;
+    x = heldX;
+    y = heldY;
+    return true;
 }
 /* USER CODE END STM32TouchController */
 

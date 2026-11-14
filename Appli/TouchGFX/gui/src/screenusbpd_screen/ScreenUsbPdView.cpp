@@ -25,7 +25,9 @@ struct Steady {
     }
 };
 Steady steadyRole = {0, 0, 0, false},
-       steadyContract = {0, 0, 0, false}, steadyOnline = {0, 0, 0, false};
+       steadyContract = {0, 0, 0, false}, steadyOnline = {0, 0, 0, false},
+       steadyAttached = {0, 0, 0, false}, steadyCable = {0, 0, 0, false};
+int64_t heldPdMv = 0, heldPdMa = 0; // last valid contract, shown while it is held steady
 }
 
 ScreenUsbPdView::ScreenUsbPdView() : divider(0), noticeTicks(0), clicked(this, &ScreenUsbPdView::onClick) { notice[0] = 0; }
@@ -121,19 +123,22 @@ void ScreenUsbPdView::handleTickEvent()
 }
 void ScreenUsbPdView::notify(const char* text) { snprintf(notice, sizeof(notice), "%s", text); noticeTicks = 180; refresh(); }
 void ScreenUsbPdView::allOff() { psu_app_power_shutdown(); notify("POWER OFF requested - BMS shutdown / wake with TS2"); }
-// One request per press: a repeated tap within 1.5 s (or on the role that is
-// already selected) is ignored, so the port is not sent back and forth.
-static bool roleRequest(uint8_t role, const char* name)
+// One role change at a time: after an accepted request every further tap is
+// ignored for 1.5 s, whichever button it lands on. The buttons sit 2 px apart,
+// so a second touch report on the neighbour used to send the opposite role
+// straight away and the selection (and the port) flipped back and forth.
+static const char* roleRequest(uint8_t role, const char* name, const char* sent)
 {
     const uint32_t now = psu_app_now();
-    if (role == requestedRole && now - roleRequestMs < 1500) return true;
-    if (!psu_app_usb_role(name, PSU_SRC_LCD)) return false;
-    requestedRole = role; roleRequestMs = now;
-    return true;
+    if (roleRequestMs && now - roleRequestMs < 1500)
+        return role == requestedRole ? sent : "Role change in progress; try again in a moment";
+    if (!psu_app_usb_role(name, PSU_SRC_LCD)) return "Role request blocked";
+    requestedRole = role; roleRequestMs = now ? now : 1;
+    return sent;
 }
-void ScreenUsbPdView::roleAuto() { notify(roleRequest(0, "AUTO") ? "AUTO requested; the chip shows the actual PD contract" : "Role request blocked"); }
-void ScreenUsbPdView::roleSink() { notify(roleRequest(1, "SINK") ? "SINK requested; waiting for the reported role" : "Role request blocked"); }
-void ScreenUsbPdView::roleSource() { notify(roleRequest(2, "SOURCE") ? "SOURCE requested; waiting for the reported role" : "Role request blocked"); }
+void ScreenUsbPdView::roleAuto() { notify(roleRequest(0, "AUTO", "AUTO requested; the chip shows the actual PD contract")); }
+void ScreenUsbPdView::roleSink() { notify(roleRequest(1, "SINK", "SINK requested; waiting for the reported role")); }
+void ScreenUsbPdView::roleSource() { notify(roleRequest(2, "SOURCE", "SOURCE requested; waiting for the reported role")); }
 void ScreenUsbPdView::refreshTelemetry() { notify(g4_simple(psu_g4(), "STATUS", 0) ? "PING sent - telemetry streams automatically" : "Command queue full"); }
 void ScreenUsbPdView::saveSwipeNotice(char* text, uint16_t& ticks) const { memcpy(text, notice, sizeof(notice)); ticks = noticeTicks; }
 void ScreenUsbPdView::restoreSwipeNotice(const char* text, uint16_t ticks) { memcpy(notice, text, sizeof(notice)); noticeTicks = ticks; refresh(); }
@@ -158,7 +163,17 @@ void ScreenUsbPdView::refresh()
     const bool attached = rawAttached;
     const unsigned sessionRole = ui::usbPortRole(attached, contractRole, typecRole);
     roleCode = steadyRole.update((int)sessionRole, now, 1200);
-    const bool contract = steadyContract.update(rawContract, now, 1200) != 0 && pdMv > 0 && pdMa > 0;
+    // Labels follow the debounced state: after a role request (or with a
+    // partner that keeps swapping) the port attaches and detaches several
+    // times a second, and showing each report made the chip and the whole
+    // card flip. Capabilities below still use the raw state.
+    const bool shownAttached = steadyAttached.update(rawAttached, now, 1200) != 0;
+    const bool shownCableOnly = steadyCable.update(cableOnly, now, 1200) != 0;
+    if (rawContract) { heldPdMv = pdMv; heldPdMa = pdMa; }
+    const bool contract = steadyContract.update(rawContract, now, 1200) != 0 && shownAttached && heldPdMv > 0 && heldPdMa > 0;
+    if (contract) { pdMv = heldPdMv; pdMa = heldPdMa; }
+    const bool negotiating = rawAttached != shownAttached || (int)sessionRole != (int)roleCode ||
+                             (roleRequestMs && now - roleRequestMs < 1500);
     // Buttons stay usable through short telemetry gaps.
     const bool online = steadyOnline.update(usb.record.valid && now - usb.record.ms < 3000, now, 1500) != 0;
 
@@ -168,7 +183,8 @@ void ScreenUsbPdView::refresh()
     const unsigned selected = currentCaps ? ui::selectedPdObject(caps) : 0;
 
     if (!online) contractChip.set("OFFLINE", -1, ui::MUTED);
-    else if (!attached) contractChip.set(cableOnly ? "CABLE ONLY" : "DETACHED", -1, ui::MUTED);
+    else if (negotiating) contractChip.set("NEGOTIATING", -1, ui::CAUTION);
+    else if (!shownAttached) contractChip.set(shownCableOnly ? "CABLE ONLY" : "DETACHED", -1, ui::MUTED);
     else {
         if (selected) snprintf(b, sizeof(b), "%s \xC2\xB7 PDO %u", roleCode == 2 ? "SOURCE" : "SINK", selected);
         else snprintf(b, sizeof(b), "%s", roleCode == 1 ? "SINK" : roleCode == 2 ? "SOURCE" : "WAITING");
@@ -179,12 +195,12 @@ void ScreenUsbPdView::refresh()
     // Measured port values (input ADC only measures the sink direction).
     const bool haveVbus = usb.get("tps_vbus_mv", vbus);
     if (haveVbus) { kit::milli(b, sizeof(b), vbus, "V", 2); volts.set(b, ui::VOLT); } else volts.set("-- V", ui::MUTED);
-    const UsbPortPower port = attached ? usbPortPower(usb, (int)roleCode) : UsbPortPower();
-    const bool powerValid = attached && port.valid;
+    const UsbPortPower port = shownAttached ? usbPortPower(usb, (int)roleCode) : UsbPortPower();
+    const bool powerValid = shownAttached && port.valid;
     (void)iin;
     if (powerValid && (port.ma || !port.source)) { kit::milli(b, sizeof(b), port.ma, "A"); if (port.estimated) { memmove(b + 1, b, strlen(b) + 1); b[0] = '~'; } amps.set(b, ui::AMP); }
     else amps.set("-- A", ui::MUTED);
-    if (contract) { kit::milli(c, sizeof(c), pdMv, "V", 2); snprintf(b, sizeof(b), "contract %s", c); } else snprintf(b, sizeof(b), attached ? "no PD contract" : "no partner");
+    if (contract) { kit::milli(c, sizeof(c), pdMv, "V", 2); snprintf(b, sizeof(b), "contract %s", c); } else snprintf(b, sizeof(b), negotiating ? "negotiating" : shownAttached ? "no PD contract" : "no partner");
     voltsSub.set(b);
     if (contract) { kit::milli(c, sizeof(c), pdMa, "A", 2); snprintf(b, sizeof(b), roleCode == 2 ? "max %s \xC2\xB7 from battery" : "limit %s", c); } else snprintf(b, sizeof(b), "limit --");
     ampsSub.set(b);
@@ -245,10 +261,10 @@ void ScreenUsbPdView::refresh()
     }
     else if (pdoMark.isVisible()) { pdoMark.setVisible(false); pdoMark.invalidate(); }
     if (!rows) {
-        pdoCell[0][2].set(!attached ? (cableOnly ? "Cable only / no partner" : "Connect a USB-C partner") : !caps.valid ? "PDO list not reported" : "Waiting for source PDOs", ui::MUTED);
+        pdoCell[0][2].set(negotiating ? "Negotiating with the partner" : !shownAttached ? (shownCableOnly ? "Cable only / no partner" : "Connect a USB-C partner") : !caps.valid ? "PDO list not reported" : "Waiting for source PDOs", ui::MUTED);
     }
     if (currentCaps && (caps.flags & 4u)) snprintf(b, sizeof(b), "RDO 0x%08lX \xC2\xB7 contract utilisation %d %%", (unsigned long)caps.rdo, pct);
-    else snprintf(b, sizeof(b), attached ? "No active RDO" : "PDOs belong to the current cable session");
+    else snprintf(b, sizeof(b), shownAttached ? "No active RDO" : "PDOs belong to the current cable session");
     rdoLine.set(b);
 
     // Battery power flow gauge.

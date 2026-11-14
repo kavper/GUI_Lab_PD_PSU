@@ -55,13 +55,25 @@ int main(void){
  psu_seq_init(&q);q.io.limits=limits;q.io.output=output;q.io.applied=readback;q.io.permit_ok=allowed;q.io.output_ready=output_ready;
  q.count=2;q.steps[0].voltage_mv=5000;q.steps[0].time_ms=100;q.steps[0].slew_mv_per_s=1000;q.steps[0].output_action=PSU_STEP_ON;
  q.steps[1]=q.steps[0];q.steps[1].voltage_mv=0;q.steps[1].output_action=PSU_STEP_KEEP;
- assert(psu_seq_start(&q,0));unsigned last=0,down=0;
+ assert(psu_seq_start(&q,0));unsigned last=0,down=0,progress=0,mid=0;
  for(t=0;t<11000;t+=10){
   unsigned before=q.step_index;psu_seq_tick(&q,t);
   if(before==0&&q.step_index==0){assert(q.ramp_mv>=last);assert(q.ramp_mv-last<=130);last=q.ramp_mv;}
   if(q.step_index==1){if(!down){assert(q.ramp_mv==5000);down=1;last=5000;}else{assert(q.ramp_mv<=last);assert(last-q.ramp_mv<=130);last=q.ramp_mv;}}
+  if(q.run==PSU_SEQ_RUN){uint32_t r,h;psu_seq_step_progress(&q,t,&r,&h);unsigned pos=q.step_index*2000u+r+h*10u;
+   assert(pos>=progress);progress=pos;if(r<1000)assert(h==0);if(r>300&&r<700)mid|=1u<<q.step_index;}
  }
+ assert(mid==3&&progress>=3900);
  assert(down&&q.run==PSU_SEQ_DONE&&q.ramp_mv==0);
+ /* The progress position covers the ramp and is frozen by PAUSE. */
+ assert(psu_seq_start(&q,20000));for(t=20000;t<22000;t+=10)psu_seq_tick(&q,t);
+ {uint32_t r,h,r2,h2;psu_seq_step_progress(&q,22000,&r,&h);assert(r>300&&r<500&&h==0);
+  psu_seq_pause(&q,22000);psu_seq_step_progress(&q,29000,&r2,&h2);assert(r2==r&&h2==0);
+  psu_seq_resume(&q,30000);psu_seq_step_progress(&q,30000,&r2,&h2);assert(r2==r);
+  for(t=30000;t<33050;t+=10){psu_seq_tick(&q,t);}
+  psu_seq_step_progress(&q,33050,&r,&h);assert(q.step_index==0&&r==1000&&h>0&&h<=100);
+  psu_seq_stop(&q,33060,0);psu_seq_step_progress(&q,33060,&r,&h);assert(!r&&!h);}
+ puts("PASS sequence progress: ramp counted before dwell, monotonic through both steps, frozen while paused");
  puts("PASS bidirectional 1 V/s: 0 -> 5 V -> 0, no reset/jump at second step, target reached before dwell completes");
  psu_chg_init(&c);c.profile.cells=4;c.profile.confirmed=c.profile.polarity_checked=1;
  assert(psu_chg_set_target(&c.profile,16400));assert(psu_chg_target_mv(&c.profile)==16400);

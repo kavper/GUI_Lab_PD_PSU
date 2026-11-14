@@ -95,6 +95,11 @@ void psu_seq_pause(PsuSequencer *seq, uint32_t now_ms);
 void psu_seq_resume(PsuSequencer *seq, uint32_t now_ms);
 void psu_seq_stop(PsuSequencer *seq, uint32_t now_ms, int abort_timeout);
 void psu_seq_tick(PsuSequencer *seq, uint32_t now_ms);
+/* Position inside the current step for progress displays: how much of the
+   ramp is done (0..1000) and how long the step has dwelt at its target (ms,
+   capped at the step time). step_started_ms only marks the start of the dwell,
+   so it must not be used alone. Frozen while paused. */
+void psu_seq_step_progress(const PsuSequencer *seq, uint32_t now_ms, uint32_t *ramp_permille, uint32_t *hold_ms);
 
 /* Field editor for the 2×2 cells. Uses psu_editor (same digit parser as the keypad). */
 #define PSU_SEQ_FIELD_NONE 0u
