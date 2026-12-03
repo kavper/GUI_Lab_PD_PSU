@@ -383,7 +383,7 @@ void LDO_ProtocolProcess(uint32_t now_ms)
 
 void LDO_SetLimits(uint32_t voltage_mv, uint32_t current_ma)
 {
-  if (voltage_mv > 27000U) voltage_mv = 27000U;
+  if (voltage_mv > 30000U) voltage_mv = 30000U;
   if (current_ma > 5000U) current_ma = 5000U;
   Command command = { TYPE_SET_LIMITS, 8U, {0} };
   put32(command.payload, voltage_mv);

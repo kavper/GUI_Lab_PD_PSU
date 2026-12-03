@@ -111,7 +111,7 @@ void psu_render_protection(char *dst, size_t n)
   PsuSnapshot s;
   psu_snapshot(&s);
   snprintf(dst, n,
-           "LIMITS 0-27.000 V  0-5.000 A\n"
+           "LIMITS 0-30.000 V  0-5.000 A\n"
            "FAULT %s\n%s\n"
            "Clear fault sends CLR and stays latched until confirmed.\n"
            "Output indicator follows the controller, not the request.",

@@ -45,7 +45,7 @@ void psuGetSequenceRuntime(PsuSequenceRuntime& runtime) { runtime=sequenceRuntim
 uint32_t psuSequenceRuntimeRevision() { return sequenceRuntimeRevision; }
 void psuSetMainSetpoints(uint32_t voltageMv, uint32_t currentMa)
 {
-    if (voltageMv > 27000U) voltageMv = 27000U;
+    if (voltageMv > 30000U) voltageMv = 30000U;
     if (currentMa > 5000U) currentMa = 5000U;
     if (mainVoltageMv == voltageMv && mainCurrentMa == currentMa) return;
     mainVoltageMv=voltageMv; mainCurrentMa=currentMa; ++mainSetpointRevision;

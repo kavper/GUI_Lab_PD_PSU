@@ -18,7 +18,7 @@ int main(int argc,char **argv) {
     }
     job("{\"op\":1,\"index\":0,\"v\":12345,\"i\":678}");
     assert(strstr(response,"\"ok\":1"));assert(psu_preset_get(0)->voltage_mv==12345);
-    job("{\"op\":1,\"index\":0,\"v\":27001,\"i\":678}");
+    job("{\"op\":1,\"index\":0,\"v\":30001,\"i\":678}");
     assert(strstr(response,"\"ok\":0"));assert(psu_preset_get(0)->voltage_mv==12345);
     job("{\"op\":40,\"dark\":1,\"accent\":2,\"volume\":23,\"sound\":1,\"tone\":2,\"feedback\":3}");
     PsuAppearance a;psu_appearance_get(&a);assert(a.accent==2&&a.sound_volume==23);assert(psu_web_features_gui_events()==1);assert(!psu_web_features_gui_events());

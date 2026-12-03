@@ -21,7 +21,7 @@ int main(void){G4Port p;uint8_t f[120],d[72]={0},a[2];int n;uint16_t id;uint8_t 
  assert(g4_set_limits(&p,6000,200,11));assert(g4_set_limits(&p,7000,300,12));assert(g4_response(&p,&id,&state)&&id==11&&state==3);assert(!next_command(&p,f,120,120));
  assert(g4_off(&p,13));n=next_command(&p,f,120,120);assert(n==7&&f[3]==3);a[0]=3;send(&p,0x81,f[4],a,1,121);assert(g4_response(&p,&id,&state)&&id==13&&state==2);
  a[0]=1;send(&p,0x81,p.inflight_seq[0],a,1,125);assert(g4_response(&p,&id,&state)&&id==10&&state==2);n=next_command(&p,f,120,130);assert(n==15&&f[5]==0x58&&f[6]==0x1b);g4_process(&p,931);assert(g4_response(&p,&id,&state)&&id==12&&state==4);
- assert(!g4_set_limits(&p,27001,100,20));assert(!g4_set_limits(&p,100,5001,20));
+ assert(!g4_set_limits(&p,30001,100,20));assert(!g4_set_limits(&p,100,5001,20));
  assert(g4_on(&p,21));next_command(&p,f,120,1000);assert(!g4_on(&p,22));g4_process(&p,1801);assert(p.inflight_len[1]);g4_process(&p,11001);assert(g4_response(&p,&id,&state)&&id==21&&state==4);
  memset(d,0,sizeof(d));d[0]=d[1]=d[52]=1;d[25]=4;d[32]=d[33]=0xff;d[64]=d[65]=0xff;send(&p,0x11,1,d,72,10000);assert(p.battery.cell_mv[3]==-1&&!g4_record_value(&p.records[1],"soc_permille",&v));
  memset(d,0,sizeof(d));d[8]=0;d[9]=0x80;d[19]=1;d[20]=d[21]=d[28]=d[29]=0xff;send(&p,0x13,1,d,32,10000);assert(!g4_record_value(&p.records[3],"t1",&v));assert(!g4_record_value(&p.records[3],"local_mv",&v));assert(!g4_record_value(&p.records[3],"fan_rpm",&v));

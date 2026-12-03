@@ -63,7 +63,7 @@
         <Translation Language="GB">2.000 A</Translation>
       </Text>
       <Text Id="TXT_VOLTAGE_MAX" Alignment="Center" TypographyId="LimitHint">
-        <Translation Language="GB">MAX 27.00 V</Translation>
+        <Translation Language="GB">MAX 30.00 V</Translation>
       </Text>
       <Text Id="TXT_CURRENT_MAX" Alignment="Center" TypographyId="LimitHint">
         <Translation Language="GB">MAX 5.000 A</Translation>
@@ -1011,7 +1011,7 @@
         <Translation Language="GB">&lt;value&gt;</Translation>
       </Text>
       <Text Id="TXT_PROTVLIM_I" Alignment="Center" TypographyId="Readout">
-        <Translation Language="GB">27.00 V</Translation>
+        <Translation Language="GB">30.00 V</Translation>
       </Text>
       <Text Id="TXT_LBL_ILIM" Alignment="Center" TypographyId="LabTile">
         <Translation Language="GB">CURRENT LIMIT</Translation>
@@ -1089,7 +1089,7 @@
         <Translation Language="GB">&lt;value&gt;</Translation>
       </Text>
       <Text Id="TXT_EDITOR_INITIAL" Alignment="Left" TypographyId="Small">
-        <Translation Language="GB">VOLTAGE  /  0-27 V</Translation>
+        <Translation Language="GB">VOLTAGE  /  0-30 V</Translation>
       </Text>
       <Text Id="TXT_EDITOR_HELP" Alignment="Left" TypographyId="LimitHint">
         <Translation Language="GB">Select a value, type, then APPLY</Translation>
@@ -2146,7 +2146,7 @@
         <Translation Language="GB">Laboratory power supply</Translation>
       </Text>
       <Text Id="D_ScreenSplash_004" Alignment="Left" TypographyId="KBody">
-        <Translation Language="GB">USB-PD · battery · 0–27 V / 5 A</Translation>
+        <Translation Language="GB">USB-PD · battery · 0–30 V / 5 A</Translation>
       </Text>
       <Text Id="D_ScreenSplash_005" Alignment="Left" TypographyId="KM12">
         <Translation Language="GB">FW 1.2.0 · 2026-11-02</Translation>
@@ -3595,7 +3595,7 @@
         <Translation Language="GB">5.000_</Translation>
       </Text>
       <Text Id="D_ScreenPresets_032" Alignment="Right" TypographyId="KSub">
-        <Translation Language="GB">0-27 V</Translation>
+        <Translation Language="GB">0-30 V</Translation>
       </Text>
       <Text Id="D_ScreenPresets_033" Alignment="Center" TypographyId="KM20">
         <Translation Language="GB">1</Translation>

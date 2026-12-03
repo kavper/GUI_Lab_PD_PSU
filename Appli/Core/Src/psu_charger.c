@@ -155,7 +155,7 @@ int psu_chg_validate(const PsuChgProfile *profile, const PsuChgSense *sense, cha
   if(profile->target_pack_mv && (pack_cv>(uint32_t)profile->cells*profile->cv_mv_cell || pack_cv<(uint32_t)profile->cells*profile->precharge_mv_cell)){if(why)snprintf(why,why_n,"Target outside chemistry range");return 0;}
   if (pack_cv > PSU_VOLTAGE_MAX_MV || profile->cv_mv_cell == 0U)
   {
-    if (why) (void)snprintf(why, why_n, "Pack voltage exceeds 27 V");
+    if (why) (void)snprintf(why, why_n, "Pack voltage exceeds 30 V");
     return 0;
   }
   if (profile->cc_ma == 0U || profile->cc_ma > PSU_CURRENT_MAX_MA)

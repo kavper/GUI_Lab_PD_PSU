@@ -157,7 +157,7 @@ static err_t http_recv(void*arg,struct tcp_pcb*pcb,struct pbuf*p,err_t err)
   snprintf(json,sizeof(request->json),"{\"vin\":%lu,\"vout\":%lu,\"vset\":%lu,\"iset\":%lu,\"iout\":%ld,\"mosTemp\":%d,\"pcbTemp\":%d,\"mode\":%u,\"connected\":%u,\"output\":%u}",(unsigned long)t.vin_mv,(unsigned long)t.vout_mv,(unsigned long)t.set_voltage_mv,(unsigned long)t.set_current_ma,(long)t.iout_ua,t.mos_deci_c,t.pcb_deci_c,t.mode,t.connected,t.output_on);
  else if(!strncmp(request->data,"POST /api/set",13))
  {
-  uint32_t v=form_value(body,"v=",12000),i=form_value(body,"i=",2000);if(v>27000)v=27000;if(i>5000)i=5000;
+  uint32_t v=form_value(body,"v=",12000),i=form_value(body,"i=",2000);if(v>30000)v=30000;if(i>5000)i=5000;
   WebControl_RequestLimits(v,i);
   snprintf(json,sizeof(request->json),"{\"ok\":true,\"voltage_mv\":%lu,\"current_ma\":%lu,\"controller\":%u}",(unsigned long)v,(unsigned long)i,t.connected);
  }
@@ -175,7 +175,7 @@ static err_t http_recv(void*arg,struct tcp_pcb*pcb,struct pbuf*p,err_t err)
  else if(!strncmp(request->data,"POST /api/sequence/step ",24))
  {
   WebSequenceStep s;s.voltage_mv=form_value(body,"v=",0);s.current_ma=form_value(body,"i=",0);s.duration_ticks=form_value(body,"t=",60);s.slew_mv_per_second=form_value(body,"s=",0);s.enabled=(uint8_t)form_value(body,"e=",1);
-  uint8_t index=(uint8_t)form_value(body,"idx=",0);if(s.voltage_mv>27000U)s.voltage_mv=27000U;if(s.current_ma>5000U)s.current_ma=5000U;if(s.duration_ticks<6U)s.duration_ticks=6U;if(s.duration_ticks>216000U)s.duration_ticks=216000U;if(s.slew_mv_per_second>100000U)s.slew_mv_per_second=100000U;
+  uint8_t index=(uint8_t)form_value(body,"idx=",0);if(s.voltage_mv>30000U)s.voltage_mv=30000U;if(s.current_ma>5000U)s.current_ma=5000U;if(s.duration_ticks<6U)s.duration_ticks=6U;if(s.duration_ticks>216000U)s.duration_ticks=216000U;if(s.slew_mv_per_second>100000U)s.slew_mv_per_second=100000U;
   WebControl_RequestSequenceStep(index,&s);snprintf(json,sizeof(request->json),"{\"ok\":true}");
  }
  else if(!strncmp(request->data,"POST /api/sequence/count ",25))

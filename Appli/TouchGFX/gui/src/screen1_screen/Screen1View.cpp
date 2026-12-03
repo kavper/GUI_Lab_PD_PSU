@@ -322,8 +322,8 @@ void Screen1View::handleGestureEvent(const touchgfx::GestureEvent& event)
         if (speed > 2) stepMv = 100U;
         if (speed > 8) stepMv = 500U;
         if (increase)
-            setVoltageMv = setVoltageMv <= (27000U - stepMv)
-                ? setVoltageMv + stepMv : 27000U;
+            setVoltageMv = setVoltageMv <= (30000U - stepMv)
+                ? setVoltageMv + stepMv : 30000U;
         else
             setVoltageMv = setVoltageMv >= stepMv
                 ? setVoltageMv - stepMv : 0U;
@@ -630,7 +630,7 @@ void Screen1View::keyEnter()
     snprintf(input.text,sizeof(input.text),"%s",editAscii);input.length=strlen(input.text);
     uint32_t entered=0;
     if(!psu_editor_parse_milli(&input,&entered)){editLength=0;editAscii[0]=0;refreshEditor();return;}
-    const uint32_t maximum=editTarget==EDIT_VOLTAGE?27000U:5000U;
+    const uint32_t maximum=editTarget==EDIT_VOLTAGE?30000U:5000U;
     if(entered>maximum)entered=maximum;
     updatePresetHighlight(0);
     if (editTarget == EDIT_VOLTAGE) setVoltageMv = entered;
@@ -905,7 +905,7 @@ void Screen1View::nudgeVoltage(bool up) {
     const uint32_t steps[]={10,100,1000};
     const uint32_t step=steps[voltageStep];
     selectVoltage();
-    setVoltageMv=up?(setVoltageMv<=27000U-step?setVoltageMv+step:27000U):(setVoltageMv>=step?setVoltageMv-step:0U);
+    setVoltageMv=up?(setVoltageMv<=30000U-step?setVoltageMv+step:30000U):(setVoltageMv>=step?setVoltageMv-step:0U);
     updatePresetHighlight(0);
     submitSetpoints();
 }

@@ -582,7 +582,7 @@ void psu_app_tick(uint32_t now_ms)
     g0.status_flags = t->out ? 1U : 0U;
     g0.fault_flags = t->fault | t->g0_fault;
     g0.applied_voltage_mv = t->g0_vset_mv; g0.applied_current_ma = t->g0_iset_ma;
-    g0.maximum_voltage_mv = 27000; g0.maximum_current_ma = 5000; g0.mode = t->mode;
+    g0.maximum_voltage_mv = 30000; g0.maximum_current_ma = 5000; g0.mode = t->mode;
     snap.psu_running=t->run;
     if (t->valid && host_serial != t->serial) {
       host_serial = t->serial;
@@ -782,7 +782,7 @@ int psu_preset_apply(uint8_t index)
 
 int psu_preset_set(uint8_t index, uint32_t mv, uint32_t ma)
 {
-  if (index >= PSU_PRESET_COUNT || mv > 27000U || ma > 5000U) return 0;
+  if (index >= PSU_PRESET_COUNT || mv > 30000U || ma > 5000U) return 0;
   blob.presets[index].voltage_mv = mv;
   blob.presets[index].current_ma = ma;
   blob.presets[index].output_action = 0;

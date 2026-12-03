@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-#define PSU_VOLTAGE_MAX_MV 27000u
+#define PSU_VOLTAGE_MAX_MV 30000u
 #define PSU_CURRENT_MAX_MA 5000u
 #define PSU_POWER_ABS_MAX_MW 135000u
 

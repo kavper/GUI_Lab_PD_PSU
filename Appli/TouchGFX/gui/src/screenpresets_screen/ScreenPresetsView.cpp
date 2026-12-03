@@ -96,7 +96,7 @@ void ScreenPresetsView::onClick(const kit::Btn& b)
     else if (t == 50) {
         uint32_t v;
         if (!psu_editor_parse_milli(&editor, &v)) { psu_editor_clear(&editor); refresh(); return; }
-        const uint32_t max = field ? 5000 : 27000;
+        const uint32_t max = field ? 5000 : 30000;
         const bool clamped = v > max;
         if (clamped) v = max;
         const PsuPreset* p = psu_preset_get(selected);
@@ -135,7 +135,7 @@ void ScreenPresetsView::refresh()
     snprintf(b, sizeof(b), "SAVE P%u", selected + 1); save.setLabel(b);
     fieldBtn[0].setSelected(field == 0); fieldBtn[1].setSelected(field == 1);
     snprintf(b, sizeof(b), "%s_", editor.text); editValue.set(b, field ? ui::AMP : ui::VOLT);
-    editRange.set(field ? "0-5 A" : "0-27 V");
+    editRange.set(field ? "0-5 A" : "0-30 V");
     header.setSub(notice, ui::MUTED);
 }
 

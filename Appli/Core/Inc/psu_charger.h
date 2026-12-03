@@ -122,7 +122,7 @@ uint32_t psu_chg_target_mv(const PsuChgProfile *profile);
 int psu_chg_set_target(PsuChgProfile *profile,uint32_t mv);
 void psu_chg_init(PsuCharger *chg);
 void psu_chg_profile_defaults(PsuChgProfile *profile, uint8_t chemistry);
-/* Largest series count whose pack CV stays within 27 V, capped at 8. */
+/* Largest series count whose pack CV stays within 30 V, capped at 8. */
 uint8_t psu_chg_max_cells(const PsuChgProfile *profile);
 int psu_chg_validate(const PsuChgProfile *profile, const PsuChgSense *sense, char *why, unsigned why_n);
 int psu_chg_start(PsuCharger *chg, const PsuChgProfile *profile, const PsuChgSense *sense, uint32_t now_ms);

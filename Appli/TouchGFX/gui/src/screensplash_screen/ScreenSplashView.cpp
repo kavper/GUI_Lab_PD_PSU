@@ -31,7 +31,7 @@ void ScreenSplashView::layout(){
  kit::hide(SplashTitle); kit::hide(SplashSubtitle); kit::hide(SplashThesis); kit::hide(SplashBuild); kit::hide(StartupHint);
  title.setup(kit::HEAD,kit::LEFT,32,214,256,30,ui::TEXT); title.set("Lab PD PSU");
  subtitle.setup(kit::BODY,kit::LEFT,32,250,256,20,ui::MUTED); subtitle.set("Laboratory power supply");
- specs.setup(kit::BODY,kit::LEFT,32,270,256,20,ui::MUTED); specs.set("USB-PD \xC2\xB7 battery \xC2\xB7 0\xE2\x80\x93" "27 V / 5 A");
+ specs.setup(kit::BODY,kit::LEFT,32,270,256,20,ui::MUTED); specs.set("USB-PD \xC2\xB7 battery \xC2\xB7 0\xE2\x80\x93" "30 V / 5 A");
  build1.setup(kit::M12,kit::LEFT,32,424,260,18,ui::MUTED); build2.setup(kit::M12,kit::LEFT,32,442,260,18,ui::MUTED);
  hint.setup(kit::SUB,kit::LEFT,336,400,240,34,ui::MUTED); hint.set("Missing modules can connect later \xE2\x80\x93\nyou can continue offline.");
  add(title); add(subtitle); add(specs); add(build1); add(build2); add(hint);

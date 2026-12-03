@@ -414,7 +414,7 @@ int psu_seq_edit_apply(PsuSeqEdit *ed, PsuSequencer *seq)
   if (!psu_editor_parse_milli(&ed->editor, &milli)) {
     psu_editor_clear(&ed->editor);ed->fault=0;return 0;
   }
-  uint32_t maximum = ed->field==PSU_SEQ_FIELD_V?27000U:ed->field==PSU_SEQ_FIELD_I?5000U:ed->field==PSU_SEQ_FIELD_T?3600000U:100000U;
+  uint32_t maximum = ed->field==PSU_SEQ_FIELD_V?30000U:ed->field==PSU_SEQ_FIELD_I?5000U:ed->field==PSU_SEQ_FIELD_T?3600000U:100000U;
   if(milli>maximum)milli=maximum;
   if(ed->field==PSU_SEQ_FIELD_T && milli<100U)milli=100U;
   step = seq->steps[index];

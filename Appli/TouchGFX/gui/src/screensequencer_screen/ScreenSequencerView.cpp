@@ -303,7 +303,7 @@ void ScreenSequencerView::refresh()
 
     if (editing()) {
         static const char* const captions[] = { "", "STEP VOLTAGE / V", "CURRENT LIMIT / A", "HOLD AFTER RAMP / S", "RAMP SLEW / V/S" };
-        static const char* const hints[] = { "", "0 - 27 V", "0 - 5 A", "0.1 - 3600 s", "0 - 100 V/s, 0 = instant" };
+        static const char* const hints[] = { "", "0 - 30 V", "0 - 5 A", "0.1 - 3600 s", "0 - 100 V/s, 0 = instant" };
         if (cycleEditing) {
             editCaption.set("REPEAT COUNT");
             editValue.set(cycleEditor.text[0] ? cycleEditor.text : "0", ui::ACCENT);
