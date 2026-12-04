@@ -26,6 +26,13 @@ uint32_t psu_clamp_current_to_hw(uint32_t current_ma, uint32_t hw_max_ma)
   return capped;
 }
 
+uint32_t psu_clamp_current_for_voltage(uint32_t voltage_mv, uint32_t current_ma)
+{
+  if (voltage_mv > PSU_RANGE_VOLTAGE_MV && current_ma > PSU_CURRENT_HIGH_V_MAX_MA)
+    return PSU_CURRENT_HIGH_V_MAX_MA;
+  return current_ma;
+}
+
 uint32_t psu_output_power_mw(uint32_t vout_mv, int32_t iout_ua)
 {
   uint64_t product;

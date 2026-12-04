@@ -372,6 +372,7 @@ int psu_app_set_limits(uint32_t voltage_mv, uint32_t current_ma, uint8_t source)
     hw_i = blob.ocp_ma;
   voltage_mv = psu_clamp_voltage_to_hw(voltage_mv, hw_v);
   current_ma = psu_clamp_current_to_hw(current_ma, hw_i);
+  current_ma = psu_clamp_current_for_voltage(voltage_mv, current_ma);
   if (snap.fault_latched && source != PSU_SRC_BOOT)
   {
     id = push_cmd("LIMITS", source, voltage_mv, current_ma, 0);
@@ -1046,7 +1047,7 @@ int psu_config_decode(const uint8_t *src,size_t bytes)
   /* Reject invalid records as a whole; never partly apply corrupted settings. */
   appearance=a;manual_mv=mv;manual_ma=ma;
   snap.requested_mv=psu_clamp_voltage_to_hw(mv,ovp?ovp:PSU_VOLTAGE_MAX_MV);
-  snap.requested_ma=psu_clamp_current_to_hw(ma,ocp?ocp:PSU_CURRENT_MAX_MA);
+  snap.requested_ma=psu_clamp_current_for_voltage(snap.requested_mv,psu_clamp_current_to_hw(ma,ocp?ocp:PSU_CURRENT_MAX_MA));
   blob.ovp_mv=ovp;blob.ocp_ma=ocp;blob.preset_count=PSU_PRESET_COUNT;
   memcpy(blob.presets,presets,sizeof(presets));memcpy(sequencer.steps,steps,sizeof(steps));
   sequencer.count=count;sequencer.mode=mode;sequencer.stop_action=stop;sequencer.loops_requested=loops;

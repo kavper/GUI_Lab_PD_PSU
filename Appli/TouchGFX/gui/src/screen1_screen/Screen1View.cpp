@@ -2,6 +2,7 @@
 #include <gui/common/TelemetryData.hpp>
 #include <gui/common/LabText.hpp>
 #include "psu_edit.h"
+#include "psu_limits.h"
 #include <gui/common/FrontendApplication.hpp>
 #include <gui/screen1_screen/Screen1View.hpp>
 #include <touchgfx/Unicode.hpp>
@@ -268,6 +269,12 @@ void Screen1View::syncKit()
     enterKey.setLabel(editTarget == EDIT_VOLTAGE ? "SET VOLTAGE" : "SET LIMIT");
 }
 
+/* Current ceiling for the active voltage setpoint (4 A above 25 V). */
+static uint32_t currentMaxMa(uint32_t voltageMv)
+{
+    return psu_clamp_current_for_voltage(voltageMv, PSU_CURRENT_MAX_MA);
+}
+
 void Screen1View::refreshPowerStrip()
 {
     PsuSnapshot live;
@@ -333,9 +340,10 @@ void Screen1View::handleGestureEvent(const touchgfx::GestureEvent& event)
         uint32_t stepMa = 10U;
         if (speed > 2) stepMa = 50U;
         if (speed > 8) stepMa = 200U;
+        const uint32_t maxMa = currentMaxMa(setVoltageMv);
         if (increase)
-            currentLimitMa = currentLimitMa <= (5000U - stepMa)
-                ? currentLimitMa + stepMa : 5000U;
+            currentLimitMa = currentLimitMa + stepMa <= maxMa
+                ? currentLimitMa + stepMa : maxMa;
         else
             currentLimitMa = currentLimitMa >= stepMa
                 ? currentLimitMa - stepMa : 0U;
@@ -630,7 +638,7 @@ void Screen1View::keyEnter()
     snprintf(input.text,sizeof(input.text),"%s",editAscii);input.length=strlen(input.text);
     uint32_t entered=0;
     if(!psu_editor_parse_milli(&input,&entered)){editLength=0;editAscii[0]=0;refreshEditor();return;}
-    const uint32_t maximum=editTarget==EDIT_VOLTAGE?30000U:5000U;
+    const uint32_t maximum=editTarget==EDIT_VOLTAGE?30000U:currentMaxMa(setVoltageMv);
     if(entered>maximum)entered=maximum;
     updatePresetHighlight(0);
     if (editTarget == EDIT_VOLTAGE) setVoltageMv = entered;
@@ -923,7 +931,8 @@ void Screen1View::nudgeCurrent(bool up) {
     const uint32_t steps[]={10,100,1000};
     const uint32_t step=steps[currentStep];
     selectCurrent();
-    currentLimitMa=up?(currentLimitMa<=5000U-step?currentLimitMa+step:5000U):(currentLimitMa>=step?currentLimitMa-step:0U);
+    const uint32_t maxMa=currentMaxMa(setVoltageMv);
+    currentLimitMa=up?(currentLimitMa+step<=maxMa?currentLimitMa+step:maxMa):(currentLimitMa>=step?currentLimitMa-step:0U);
     updatePresetHighlight(0);
     submitSetpoints();
 }

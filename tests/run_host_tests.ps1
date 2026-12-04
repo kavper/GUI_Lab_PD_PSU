@@ -6,7 +6,7 @@ New-Item -ItemType Directory -Path $testOutput -Force | Out-Null
 $testSources = @('g4_ascii','psu_app','psu_web_features','psu_sim','psu_limits','psu_store','psu_nvstore',
                  'psu_seq','psu_charger','psu_format','psu_edit') |
   ForEach-Object { Join-Path $testRepo "Appli/Core/Src/$_.c" }
-foreach ($testName in @('test_binary','test_binary_app','test_startup','test_automation','test_nvstore','test_pd_caps','test_web_commands','test_web_features')) {
+foreach ($testName in @('test_binary','test_binary_app','test_startup','test_automation','test_nvstore','test_pd_caps','test_web_commands','test_web_features','test_current_range')) {
   $testInput = Join-Path $PSScriptRoot "$testName.c"
   $testExe = Join-Path $testOutput "$testName.exe"
   $testUnits = @(if ($testName -eq 'test_binary') { $testSources[0] } else { $testSources })
