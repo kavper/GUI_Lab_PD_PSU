@@ -1011,6 +1011,9 @@ int psu_config_decode(const uint8_t *src,size_t bytes)
   uint8_t count=*p++,mode=*p++,stop=*p++;
   uint16_t loops=(uint16_t)config_get(&p,2);
   uint32_t ovp=config_get(&p,4),ocp=config_get(&p,4);
+  /* Records saved by the 0-27 V firmware hold its default ceiling, 27000 mV.
+     Nothing in the UI sets this value, so treat it as the current maximum. */
+  if(ovp==27000u)ovp=PSU_VOLTAGE_MAX_MV;
   PsuPreset presets[PSU_PRESET_COUNT];PsuSeqStep steps[PSU_SEQ_MAX_STEPS];
   memset(presets,0,sizeof(presets));memset(steps,0,sizeof(steps));
   if(mv>PSU_VOLTAGE_MAX_MV || ma>PSU_CURRENT_MAX_MA ||

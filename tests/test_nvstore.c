@@ -75,6 +75,15 @@ int main(void)
         memcpy(b,a,sizeof(b));b[332]=2;assert(!psu_config_decode(b,sizeof(b))); /* Brightness below minimum. */
         assert(psu_config_decode(a,sizeof(a)));
     }
+    {   /* A record saved by the 0-27 V firmware (ceiling 27000 mV) allows 30 V. */
+        uint8_t old[512];memcpy(old,a,sizeof(old));
+        old[23]=(uint8_t)27000u;old[24]=(uint8_t)(27000u>>8);old[25]=0;old[26]=0;
+        assert(psu_config_decode(old,sizeof(old)));
+        assert(psu_app_set_limits(30000,1234,PSU_SRC_LCD));
+        PsuSnapshot s30;psu_snapshot(&s30);assert(s30.requested_mv==30000);
+        assert(psu_app_set_limits(7654,1234,PSU_SRC_LCD));
+        assert(psu_config_decode(a,sizeof(a)));
+    }
     assert(psu_config_encode(b,sizeof(b))&&!memcmp(a,b,sizeof(a)));
     /* Restored setpoints must survive the supervisor's initial default readback. */
     for(uint32_t t=16;t<1000;t+=16){psu_sim_tick(t);psu_app_tick(t);}
